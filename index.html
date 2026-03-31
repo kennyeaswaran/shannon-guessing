@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shannon's Letter Guessing Game</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: #4a5568;
+            margin-bottom: 10px;
+            font-size: 2.2em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #718096;
+            margin-bottom: 30px;
+            font-style: italic;
+        }
+
+        .setup-section, .game-section {
+            margin: 25px 0;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        .setup-section {
+            background: #f7fafc;
+            border: 2px solid #e2e8f0;
+        }
+
+        .game-section {
+            background: #fff5f5;
+            border: 2px solid #fed7d7;
+            display: none;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #4a5568;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 16px;
+            font-family: 'Courier New', monospace;
+            margin-bottom: 15px;
+            box-sizing: border-box;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #4299e1;
+            box-shadow: 0 0 0 3px rgba(66, 153, 225, 0.1);
+        }
+
+        button {
+            background: linear-gradient(135deg, #4299e1, #3182ce);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(66, 153, 225, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: #a0aec0;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .text-display {
+            font-family: 'Courier New', monospace;
+            font-size: 24px;
+            font-weight: bold;
+            text-align: center;
+            padding: 20px;
+            background: #2d3748;
+            color: #e2e8f0;
+            border-radius: 10px;
+            margin: 20px 0;
+            letter-spacing: 3px;
+            word-break: break-all;
+            line-height: 1.5;
+        }
+
+        .revealed-letter {
+            color: #68d391;
+            background: rgba(104, 211, 145, 0.2);
+            padding: 2px 4px;
+            border-radius: 4px;
+            position: relative;
+            display: inline-block;
+        }
+
+        .guess-count {
+            position: absolute;
+            bottom: -18px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 12px;
+            color: #4a5568;
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 1px 6px;
+            font-weight: normal;
+        }
+
+        .current-position {
+            color: #fbb6ce;
+            background: rgba(251, 182, 206, 0.3);
+            padding: 2px 4px;
+            border-radius: 4px;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        .guess-input-section {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin: 20px 0;
+        }
+
+        .guess-input {
+            flex: 1;
+            max-width: 200px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .stat-box {
+            background: white;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #4299e1;
+            display: block;
+        }
+
+        .stat-label {
+            color: #718096;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+
+        .wrong-guesses {
+            margin: 15px 0;
+            padding: 10px;
+            background: #fed7d7;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .wrong-guesses span {
+            display: inline-block;
+            margin: 2px;
+            padding: 4px 8px;
+            background: #f56565;
+            color: white;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .completion-message {
+            background: #c6f6d5;
+            border: 2px solid #68d391;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .entropy-calculation {
+            background: #ebf8ff;
+            border: 2px solid #4299e1;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .entropy-calculation h3 {
+            color: #2b6cb0;
+            margin-top: 0;
+        }
+
+        .instructions {
+            background: #f0fff4;
+            border-left: 4px solid #68d391;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .reset-button {
+            background: linear-gradient(135deg, #ed8936, #dd6b20);
+            margin-left: 10px;
+        }
+
+        .game-completed-success {
+            background: linear-gradient(135deg, #48bb78, #ecc94b) !important;
+            transition: background 0.5s ease;
+        }
+
+        .game-completed-timeout {
+            background: linear-gradient(135deg, #2d3748, #e53e3e) !important;
+            color: white !important;
+            transition: background 0.5s ease;
+        }
+
+        .game-completed-timeout .completion-message {
+            background: #fed7d7 !important;
+            border: 2px solid #e53e3e !important;
+            color: #2d3748 !important;
+        }
+
+        .game-completed-timeout #learningNote {
+            background: #fed7d7 !important;
+            color: #2d3748 !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Next-Token Prediction Game</h1>
+        <p class="subtitle">Experience how LLMs predict the next character</p>
+
+        <div class="instructions">
+            <strong>How to play:</strong> One person enters a sentence (around 20 characters). Your group then tries to guess each letter in order, just like how a language model predicts the next token. See how context helps make predictions easier! Remember that spaces (" ") count as characters you'll need to predict.
+        </div>
+
+        <div class="setup-section" id="setupSection">
+            <h2>Setup Game</h2>
+            <label for="sentenceInput">Enter your sentence (aim for ~20 characters):</label>
+            <input type="text" id="sentenceInput" placeholder="Enter a sentence here..." maxlength="50">
+            <button onclick="startGame()">Start Guessing Game</button>
+        </div>
+
+        <div class="game-section" id="gameSection">
+            <h2>Predict the Next Character</h2>
+            <div class="text-display" id="textDisplay"></div>
+            
+            <div class="guess-input-section">
+                <input type="text" id="guessInput" class="guess-input" placeholder="Predict next character" maxlength="1">
+                <button onclick="makeGuess()" id="guessButton">Submit Prediction</button>
+                <button onclick="resetGame()" class="reset-button">New Game</button>
+            </div>
+
+            <div class="stats">
+                <div class="stat-box">
+                    <span class="stat-value" id="currentPosition">1</span>
+                    <div class="stat-label">Current Position</div>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-value" id="timeRemaining">5:00</span>
+                    <div class="stat-label">Time Remaining</div>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-value" id="totalGuesses">0</span>
+                    <div class="stat-label">Total Predictions</div>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-value" id="avgGuesses">0.0</span>
+                    <div class="stat-label">Avg Predictions/Character</div>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-value" id="correctFirst">0</span>
+                    <div class="stat-label">Correct on First Try</div>
+                </div>
+            </div>
+
+            <div class="wrong-guesses" id="wrongGuesses" style="display: none;">
+                <strong>Incorrect predictions for current position:</strong><br>
+                <div id="wrongGuessesList"></div>
+            </div>
+
+            <div id="completionMessage" class="completion-message" style="display: none;">
+                <h3>🎉 Sentence Complete!</h3>
+                <div id="finalStats"></div>
+                <div id="learningNote" style="margin-top: 15px; padding: 15px; background: #f0f8ff; border-radius: 8px;">
+                    <strong>💡 LLM Connection:</strong> Notice how some characters were easier to predict than others? Language models work similarly - they use the context you've seen so far to predict what comes next. The more context they have, the better their predictions become!
+                </div>
+            </div>
+
+
+        </div>
+    </div>
+
+    <script>
+        function initializeGame() {
+            targetSentence = '';
+            currentPosition = 0;
+            guessesPerPosition = [];
+            wrongGuessesForPosition = [];
+            totalGuesses = 0;
+            correctFirstTry = 0;
+            timerInterval = null;
+            timeRemaining = 300;
+            timerStarted = false;
+        }
+
+        function startGame() {
+            const input = document.getElementById('sentenceInput').value.trim();
+            if (input.length === 0) {
+                alert('Please enter a sentence first!');
+                return;
+            }
+            
+            // Initialize/reset all variables
+            initializeGame();
+            
+            targetSentence = input.toUpperCase();
+            
+            document.getElementById('setupSection').style.display = 'none';
+            document.getElementById('gameSection').style.display = 'block';
+            
+            updateDisplay();
+            updateStats();
+            document.getElementById('guessInput').focus();
+            document.getElementById('guessInput').focus();
+            document.getElementById('guessInput').focus();
+        }
+
+        function updateDisplay() {
+            const display = document.getElementById('textDisplay');
+            let displayText = '';
+            let guessIndex = 0; // Track position in guessesPerPosition array
+            
+            for (let i = 0; i < targetSentence.length; i++) {
+                const char = targetSentence[i];
+                const isPunctuation = /[^\w\s]/.test(char);
+                
+                if (isPunctuation) {
+                    // Check if this punctuation should be revealed
+                    // It's revealed if the next non-punctuation character has been guessed
+                    let nextCharGuessed = false;
+                    let nextGuessIndex = guessIndex;
+                    
+                    // Look ahead to see if the next guessable character has been revealed
+                    for (let j = i + 1; j < targetSentence.length; j++) {
+                        if (!/[^\w\s]/.test(targetSentence[j])) {
+                            // Found next non-punctuation character
+                            nextCharGuessed = nextGuessIndex < currentPosition;
+                            break;
+                        }
+                    }
+                    
+                    if (nextCharGuessed) {
+                        displayText += char; // Show the punctuation
+                    }
+                    // If not revealed, show nothing (don't add underscore)
+                } else {
+                    // This is a letter or space that needs to be guessed
+                    if (guessIndex < currentPosition) {
+                        // Character has been revealed
+                        const displayChar = char === ' ' ? '␣' : char;
+                        const guessCount = guessesPerPosition[guessIndex];
+                        displayText += `<span class="revealed-letter">${displayChar}<span class="guess-count">${guessCount}</span></span>`;
+                    } else if (guessIndex === currentPosition) {
+                        // Current position to guess
+                        displayText += `<span class="current-position">_</span>`;
+                    } else {
+                        // Future characters
+                        displayText += '_';
+                    }
+                    guessIndex++;
+                    
+                    // Add space after each guessable character for readability
+                    if (i < targetSentence.length - 1) {
+                        displayText += ' ';
+                    }
+                }
+            }
+            
+            display.innerHTML = displayText;
+        }
+
+        function updateStats() {
+            const completedPositions = guessesPerPosition.length;
+            const avgGuesses = completedPositions > 0 ? (totalGuesses / completedPositions).toFixed(1) : '0.0';
+            
+            document.getElementById('currentPosition').textContent = currentPosition + 1;
+            document.getElementById('totalGuesses').textContent = totalGuesses;
+            document.getElementById('avgGuesses').textContent = avgGuesses;
+            document.getElementById('correctFirst').textContent = correctFirstTry;
+            
+            // Update timer display
+            const minutes = Math.floor(timeRemaining / 60);
+            const seconds = timeRemaining % 60;
+            document.getElementById('timeRemaining').textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        function startTimer() {
+            if (!timerStarted) {
+                timerStarted = true;
+                timerInterval = setInterval(() => {
+                    timeRemaining--;
+                    updateStats();
+                    
+                    if (timeRemaining <= 0) {
+                        clearInterval(timerInterval);
+                        document.body.classList.add('game-completed-timeout');
+                        
+                        // Find most challenging position from partial progress
+                        let maxGuesses = 0;
+                        let maxPosition = -1;
+                        for (let i = 0; i < guessesPerPosition.length; i++) {
+                            if (guessesPerPosition[i] > maxGuesses) {
+                                maxGuesses = guessesPerPosition[i];
+                                maxPosition = i + 1;
+                            }
+                        }
+                        
+                        // Show timeout completion message
+                        const completionDiv = document.getElementById('completionMessage');
+                        const finalStatsDiv = document.getElementById('finalStats');
+                        const avgGuesses = guessesPerPosition.length > 0 ? (totalGuesses / guessesPerPosition.length).toFixed(1) : '0.0';
+                        const accuracyPercent = guessesPerPosition.length > 0 ? ((correctFirstTry / guessesPerPosition.length) * 100).toFixed(1) : '0.0';
+                        
+                        const timeUsed = 300 - timeRemaining;
+                        const timeUsedMinutes = Math.floor(timeUsed / 60);
+                        const timeUsedSeconds = timeUsed % 60;
+                        
+                        const challengingPositionText = maxPosition > 0 ? 
+                            `<p><strong>Most challenging position:</strong> Character ${maxPosition} took ${maxGuesses} attempts</p>` : 
+                            '<p><strong>No characters completed before timeout</strong></p>';
+                        
+                        finalStatsDiv.innerHTML = `
+                            <h3>⏰ Time's Up!</h3>
+                            <p><strong>Sentence:</strong> "${targetSentence}"</p>
+                            <p><strong>Characters predicted:</strong> ${guessesPerPosition.length} out of ${targetSentence.split('').filter(char => /[\w\s]/.test(char)).length}</p>
+                            <p><strong>Total predictions:</strong> ${totalGuesses}</p>
+                            <p><strong>Average predictions per character:</strong> ${avgGuesses}</p>
+                            <p><strong>Correct on first try:</strong> ${correctFirstTry} out of ${guessesPerPosition.length} (${accuracyPercent}%)</p>
+                            <p><strong>Time used:</strong> ${timeUsedMinutes}:${timeUsedSeconds.toString().padStart(2, '0')}</p>
+                            ${challengingPositionText}
+                        `;
+                        
+                        completionDiv.style.display = 'block';
+                        document.getElementById('guessInput').disabled = true;
+                        document.getElementById('guessButton').disabled = true;
+                    }
+                }, 1000);
+            }
+        }
+
+        function makeGuess() {
+            const guess = document.getElementById('guessInput').value.toUpperCase();
+            if (guess === '') {
+                alert('Please enter a character!');
+                return;
+            }
+            
+            // Start timer on first guess
+            startTimer();
+            
+            document.getElementById('guessInput').value = '';
+            document.getElementById('guessInput').focus();
+            
+            // Find the actual character we're trying to guess (skip punctuation)
+            let actualPosition = 0;
+            let guessablePosition = 0;
+            
+            // Find the character position in the original string that corresponds to currentPosition
+            while (actualPosition < targetSentence.length && guessablePosition < currentPosition) {
+                if (!/[^\w\s]/.test(targetSentence[actualPosition])) {
+                    guessablePosition++;
+                }
+                actualPosition++;
+            }
+            
+            // Now find the current character to guess
+            while (actualPosition < targetSentence.length && /[^\w\s]/.test(targetSentence[actualPosition])) {
+                actualPosition++;
+            }
+            
+            if (actualPosition >= targetSentence.length) {
+                completeGame();
+                return;
+            }
+            
+            const targetChar = targetSentence[actualPosition];
+            const normalizedGuess = guess === '␣' ? ' ' : guess;
+            
+            if (normalizedGuess === targetChar || (guess === ' ' && targetChar === ' ')) {
+                // Correct prediction!
+                const guessesForThisPosition = wrongGuessesForPosition.length + 1;
+                guessesPerPosition.push(guessesForThisPosition);
+                totalGuesses += guessesForThisPosition;
+                
+                if (guessesForThisPosition === 1) {
+                    correctFirstTry++;
+                }
+                
+                currentPosition++;
+                wrongGuessesForPosition = [];
+                
+                // Check if we've guessed all the non-punctuation characters
+                const totalGuessableChars = targetSentence.split('').filter(char => /[\w\s]/.test(char)).length;
+                
+                if (currentPosition >= totalGuessableChars) {
+                    // Game complete!
+                    completeGame();
+                } else {
+                    updateDisplay();
+                    updateStats();
+                    document.getElementById('wrongGuesses').style.display = 'none';
+                }
+            } else {
+                // Wrong prediction
+                wrongGuessesForPosition.push(normalizedGuess === ' ' ? '␣' : normalizedGuess);
+                showWrongGuesses();
+            }
+        }
+
+        function showWrongGuesses() {
+            const wrongGuessesDiv = document.getElementById('wrongGuesses');
+            const wrongGuessesList = document.getElementById('wrongGuessesList');
+            
+            wrongGuessesList.innerHTML = '';
+            wrongGuessesForPosition.forEach(guess => {
+                const span = document.createElement('span');
+                span.textContent = guess;
+                wrongGuessesList.appendChild(span);
+            });
+            
+            wrongGuessesDiv.style.display = 'block';
+        }
+
+        function completeGame() {
+            // Stop the timer
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            
+            // Change background to success colors
+            document.body.classList.add('game-completed-success');
+            
+            updateDisplay();
+            updateStats();
+            
+            const completionDiv = document.getElementById('completionMessage');
+            const finalStatsDiv = document.getElementById('finalStats');
+            const avgGuesses = (totalGuesses / guessesPerPosition.length).toFixed(1);
+            const accuracyPercent = ((correctFirstTry / guessesPerPosition.length) * 100).toFixed(1);
+            
+            // Count only letters and spaces for the stats
+            const predictableChars = targetSentence.split('').filter(char => /[\w\s]/.test(char)).length;
+            
+            const timeUsed = 300 - timeRemaining;
+            const timeUsedMinutes = Math.floor(timeUsed / 60);
+            const timeUsedSeconds = timeUsed % 60;
+            
+            // Find most challenging position
+            let maxGuesses = 0;
+            let maxPosition = -1;
+            for (let i = 0; i < guessesPerPosition.length; i++) {
+                if (guessesPerPosition[i] > maxGuesses) {
+                    maxGuesses = guessesPerPosition[i];
+                    maxPosition = i + 1;
+                }
+            }
+            
+            const challengingPositionText = maxPosition > 0 ? 
+                `<p><strong>Most challenging position:</strong> Character ${maxPosition} took ${maxGuesses} attempts</p>` : 
+                '<p><strong>All characters guessed on first try!</strong></p>';
+            
+            finalStatsDiv.innerHTML = `
+                <p><strong>Sentence:</strong> "${targetSentence}"</p>
+                <p><strong>Characters predicted:</strong> ${guessesPerPosition.length} out of ${predictableChars}</p>
+                <p><strong>Total predictions:</strong> ${totalGuesses}</p>
+                <p><strong>Average predictions per character:</strong> ${avgGuesses}</p>
+                <p><strong>Correct on first try:</strong> ${correctFirstTry} out of ${guessesPerPosition.length} (${accuracyPercent}%)</p>
+                <p><strong>Time used:</strong> ${timeUsedMinutes}:${timeUsedSeconds.toString().padStart(2, '0')}</p>
+                ${challengingPositionText}
+            `;
+            
+            completionDiv.style.display = 'block';
+            
+            document.getElementById('guessInput').disabled = true;
+            document.getElementById('guessButton').disabled = true;
+        }
+
+        function resetGame() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            
+            // Reset background colors
+            document.body.classList.remove('game-completed-success', 'game-completed-timeout');
+            
+            document.getElementById('setupSection').style.display = 'block';
+            document.getElementById('gameSection').style.display = 'none';
+            document.getElementById('completionMessage').style.display = 'none';
+            document.getElementById('wrongGuesses').style.display = 'none';
+            document.getElementById('guessInput').disabled = false;
+            document.getElementById('guessButton').disabled = false;
+            document.getElementById('sentenceInput').value = '';
+        }
+
+        // Allow Enter key to submit guesses
+        document.getElementById('guessInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                makeGuess();
+            }
+        });
+
+        document.getElementById('sentenceInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                startGame();
+            }
+        });
+    </script>
+</body>
+</html>
